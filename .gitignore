@@ -18,3 +18,7 @@ desktop.ini
 
 # Resultados generados por la app (modelos, renders): cada equipo los genera al usarla
 version_ia/outputs/
+
+# Grabación de vídeo de la demo (solo en local)
+video/grabar_video.py
+video/_grabacion/

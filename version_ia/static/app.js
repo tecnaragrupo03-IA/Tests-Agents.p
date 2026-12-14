@@ -167,7 +167,13 @@ function burbuja(rol, texto) {
     autor.className = "msg-autor";
     autor.innerHTML = `<span class="avatar mini" aria-hidden="true">L</span> Lucía`;
     const cuerpo = document.createElement("div");
-    cuerpo.textContent = texto;
+    if (rol.includes("escribiendo")) {
+      cuerpo.className = "puntos";
+      cuerpo.setAttribute("role", "status");
+      cuerpo.innerHTML = `<i></i><i></i><i></i><span class="solo-lector">${esc(texto)}</span>`;
+    } else {
+      cuerpo.textContent = texto;
+    }
     div.append(autor, cuerpo);
   } else {
     div.textContent = texto;
@@ -232,14 +238,96 @@ const VEREDICTOS = {
   no_viable_por_ahora: "No viable por ahora",
 };
 
+/* ---------- Pantallas de espera ---------- */
+// La lista describe qué revisa el agente; avanza a un ritmo estimado porque Gemini no informa
+// del progreso real. El último punto nunca se marca como hecho hasta que llega el resultado.
+const MOVIMIENTO_REDUCIDO = matchMedia("(prefers-reduced-motion: reduce)");
+const esperas = {};
+
+function iniciarEspera(id, contenedor, { letra, color, titulo, nota, pasos, tiempos, extra = "" }) {
+  esperas[id]?.parar();
+  contenedor.innerHTML = `
+    <div class="espera" role="status" aria-live="polite" style="--c:var(${color})">
+      <div class="espera-cabecera">
+        <div class="avatar grande latiendo" aria-hidden="true">${letra}</div>
+        <div><strong>${titulo}</strong><span class="espera-tiempo mono">0:00 · ${nota}</span></div>
+      </div>
+      <ol class="espera-pasos">${pasos.map((p, i) => `<li class="${i === 0 ? "en-curso" : ""}">${p}</li>`).join("")}</ol>
+    </div>${extra}`;
+  const items = [...contenedor.querySelectorAll(".espera-pasos li")];
+  const reloj = contenedor.querySelector(".espera-tiempo");
+  const inicio = Date.now();
+  const marcar = (hechos) => items.forEach((li, i) => {
+    li.className = i < hechos ? "hecho" : i === hechos ? "en-curso" : "";
+  });
+  const intervalo = setInterval(() => {
+    const seg = Math.floor((Date.now() - inicio) / 1000);
+    reloj.textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")} · ${nota}`;
+    marcar(Math.min(tiempos.filter((t) => seg >= t).length, items.length - 1));
+  }, 1000);
+  const espera = {
+    parar() { clearInterval(intervalo); if (esperas[id] === espera) delete esperas[id]; },
+    // Marca todo como hecho y deja verlo un instante antes de mostrar el resultado.
+    async completar() {
+      espera.parar();
+      marcar(items.length);
+      if (!MOVIMIENTO_REDUCIDO.matches) await new Promise((ok) => setTimeout(ok, 450));
+    },
+  };
+  esperas[id] = espera;
+  return espera;
+}
+
+const ESQUELETO_INFORME = `
+  <div class="esqueleto" aria-hidden="true">
+    <div class="esq-cabecera"><div class="esq esq-circulo"></div>
+      <div class="esq-lineas"><div class="esq" style="width:22%"></div><div class="esq esq-titulo" style="width:55%"></div>
+      <div class="esq" style="width:80%"></div><div class="esq" style="width:35%"></div></div></div>
+    <div class="esq-rejilla">${'<div class="esq esq-tarjeta"></div>'.repeat(3)}</div>
+    <div class="esq-rejilla">${'<div class="esq esq-tarjeta alta"></div>'.repeat(2)}</div>
+  </div>`;
+
+const SILUETA_PROTESIS = `
+  <div class="silueta">
+    <svg viewBox="0 0 120 220" aria-hidden="true">
+      <path class="trazo" d="M38 12 H82 L74 78 Q60 88 46 78 Z" />
+      <path class="trazo" d="M50 84 H70 V96 H50 Z" />
+      <path class="trazo" d="M55 96 V170 M65 96 V170" />
+      <path class="trazo" d="M50 170 H70 V182 H50 Z" />
+      <path class="trazo" d="M44 182 Q40 200 50 204 H96 Q104 202 100 194 Q86 186 70 182 Z" />
+    </svg>
+    <p class="silueta-texto mono"></p>
+  </div>`;
+
+function textosRotando(elemento, textos, cadaMs = 3500) {
+  let i = 0;
+  elemento.textContent = textos[0];
+  const t = setInterval(() => {
+    if (!elemento.isConnected) return clearInterval(t);
+    i = Math.min(i + 1, textos.length - 1);
+    elemento.textContent = textos[i];
+    if (i === textos.length - 1) clearInterval(t);
+  }, cadaMs);
+}
+
 async function evaluar() {
   habilitar(2);
   irA(2);
   $("#aviso-viejo-2").innerHTML = "";
-  $("#informe").innerHTML = `<div class="cargando">Darío está analizando factores clínicos, biomecánicos y funcionales… (puede tardar un minuto)</div>`;
+  const espera = iniciarEspera("dario", $("#informe"), {
+    letra: "D", color: "--dario",
+    titulo: "Darío está analizando tu caso",
+    nota: "suele tardar alrededor de un minuto",
+    pasos: ["Factores clínicos", "Biomecánica y cargas", "Objetivos funcionales", "Costes y aspectos psicosociales",
+      "Comparación de opciones", "Componentes y medidas de diseño"],
+    tiempos: [6, 14, 22, 31, 42],
+    extra: ESQUELETO_INFORME,
+  });
   try {
     const datosUsados = { ...(estado.datos || {}) };
-    estado.evaluacion = await api("/api/agente2", { datos: datosUsados });
+    const evaluacion = await api("/api/agente2", { datos: datosUsados });
+    await espera.completar();
+    estado.evaluacion = evaluacion;
     estado.datosEvaluados = datosUsados;
     estado.informeViejo = false;
     if (estado.modelo) estado.modeloViejo = true; // el modelo se hizo con el informe anterior
@@ -247,6 +335,7 @@ async function evaluar() {
     guardar();
     pintarInforme(estado.evaluacion);
   } catch (err) {
+    espera.parar();
     estado.evaluacion = null;
     estado.informeViejo = false;
     pintarAvisos();
@@ -261,9 +350,9 @@ function medidor(valor, veredicto) {
   const c = 2 * Math.PI * 70;
   return `<div class="medidor">
     <svg width="160" height="160"><circle cx="80" cy="80" r="70" fill="none" stroke="var(--linea)" stroke-width="10"/>
-    <circle cx="80" cy="80" r="70" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"
-      stroke-dasharray="${(c * valor) / 100} ${c}"/></svg>
-    <div class="medidor-valor"><div><strong>${valor}</strong><span class="mono">/ 100 viabilidad</span></div></div>
+    <circle class="medidor-arco" cx="80" cy="80" r="70" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"
+      stroke-dasharray="${(c * valor) / 100} ${c}" style="--c:${c}"/></svg>
+    <div class="medidor-valor"><div><strong data-valor="${valor}">${valor}</strong><span class="mono">/ 100 viabilidad</span></div></div>
   </div>`;
 }
 
@@ -332,9 +421,28 @@ function pintarInforme(ev) {
     <div class="acciones descarga-informe">
       <button class="btn" id="descargar-informe">⬇ Descargar informe de viabilidad</button>
     </div>`;
+  animarEntradaInforme();
   $("#volver-1").onclick = () => irA(1);
   $("#descargar-informe").onclick = () => descargarInforme(ev, estado.datosEvaluados || estado.datos);
   if (puedeModelar) $("#ir-3").onclick = modelar;
+}
+
+function animarEntradaInforme() {
+  const informe = $("#informe");
+  informe.classList.remove("entrando");
+  void informe.offsetWidth; // reinicia las animaciones CSS
+  informe.classList.add("entrando");
+  informe.querySelectorAll(".rejilla").forEach((rej) =>
+    [...rej.children].forEach((hijo, i) => hijo.style.setProperty("--i", i)));
+  const numero = informe.querySelector(".medidor-valor strong");
+  if (!numero || MOVIMIENTO_REDUCIDO.matches) return;
+  const final = Number(numero.dataset.valor), inicio = performance.now(), dur = 1100;
+  const paso = (t) => {
+    const k = Math.min((t - inicio) / dur, 1);
+    numero.textContent = Math.round(final * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
 }
 
 /* ---------- Descarga del informe de viabilidad ---------- */
@@ -434,10 +542,21 @@ async function modelar() {
   irA(3);
   clearInterval(sondeo);
   $("#aviso-viejo-3").innerHTML = "";
-  visor.limpiar("Vera está diseñando las piezas del modelo…");
-  $("#info-modelo").innerHTML = `<div class="cargando">Vera está modelando…</div>`;
+  visor.esperando(SILUETA_PROTESIS);
+  textosRotando($("#visor .silueta-texto"), [
+    "Leyendo la especificación de Darío…", "Colocando el encaje…", "Añadiendo el pilón y las uniones…",
+    "Dando forma a la mano o el pie…", "Asignando materiales…",
+  ]);
+  const espera = iniciarEspera("vera", $("#info-modelo"), {
+    letra: "V", color: "--vera",
+    titulo: "Vera está modelando",
+    nota: "suele tardar menos de un minuto",
+    pasos: ["Especificación de Darío", "Encaje", "Pilón y uniones", "Mano o pie", "Materiales y escena"],
+    tiempos: [4, 9, 15, 22],
+  });
   try {
     const r = await api("/api/agente3", { datos: estado.datos, evaluacion: estado.evaluacion });
+    await espera.completar();
     estado.modelo = r;
     estado.modeloViejo = false;
     guardar();
@@ -445,6 +564,7 @@ async function modelar() {
     pintarInfoModelo(r);
     sondearBlender(r.trabajo);
   } catch (err) {
+    espera.parar();
     visor.limpiar("No se pudo crear el modelo");
     $("#info-modelo").innerHTML = `<div class="msg error">⚠ ${esc(err.message)}</div>
       <div class="acciones"><button class="btn" id="reintentar-3">Reintentar</button></div>`;
@@ -613,8 +733,13 @@ const visor = (() => {
     aviso.style.display = "grid";
   }
 
+  function esperando(html) {
+    limpiar("");
+    aviso.innerHTML = html;
+  }
+
   renderer.setAnimationLoop(() => { controles.update(); renderer.render(escena, camara); });
-  return { desdePiezas, desdeGLB, limpiar, redimensionar };
+  return { desdePiezas, desdeGLB, limpiar, esperando, redimensionar };
 })();
 
 /* ---------- Guardado automático del caso ---------- */
