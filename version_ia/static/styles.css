@@ -104,6 +104,20 @@ main { flex: 1; padding: 1.5rem 2rem; max-width: 1400px; width: 100%; margin: 0 
   color: var(--acento); margin-bottom: .75rem;
 }
 
+/* Caso guardado */
+.cabecera-derecha { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.btn-nuevo { padding: .5rem 1rem; border-radius: 999px; font-size: .85rem; }
+.aviso-caso {
+  display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+  padding: .9rem 1.1rem; margin-bottom: 1.2rem;
+  background: linear-gradient(90deg, rgba(255,122,26,.12), var(--panel) 70%);
+  border: 1px solid var(--acento); border-radius: var(--radio); box-shadow: var(--sombra);
+  animation: entrar .3s ease both;
+}
+.aviso-caso-texto { flex: 1; min-width: 240px; display: flex; flex-direction: column; }
+.aviso-caso-texto span { color: var(--tenue); font-size: .85rem; }
+.aviso-caso .btn-acento { width: auto; }
+
 /* Tarjeta de agente */
 .agente {
   --c: var(--lucia);
@@ -267,7 +281,7 @@ details pre { white-space: pre-wrap; max-height: 200px; overflow: auto; font-siz
 
 @media (prefers-reduced-motion: reduce) {
   .cargando::before, .estado-blender.girando::before, .agente-estado i { animation: none; }
-  .panel.activo, .msg { animation: none; }
+  .panel.activo, .msg, .aviso-caso { animation: none; }
   .btn, .tarjeta { transition: none; }
   .btn:hover:not(:disabled), .tarjeta:hover { transform: none; }
 }

@@ -6,9 +6,12 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const estado = {
   historial: [],
   datos: null,
+  completo: false,
   evaluacion: null,
   modelo: null,
+  paso: 1,
 };
+const CLAVE_CASO = "taller-protesis:caso:v1";
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -22,6 +25,8 @@ async function api(ruta, cuerpo) {
 
 /* ---------- Navegación ---------- */
 function irA(n) {
+  estado.paso = n;
+  guardar();
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("activo", p.id === `panel-${n}`));
   document.querySelectorAll(".paso").forEach((b) => {
     const k = Number(b.dataset.paso);
@@ -73,6 +78,7 @@ $("#form-chat").addEventListener("submit", async (e) => {
   e.preventDefault();
   const texto = $("#texto").value.trim();
   if (!texto) return;
+  $("#aviso-caso")?.remove(); // escribir sin elegir = empezar un caso nuevo
   $("#texto").value = "";
   burbuja("user", texto);
   estado.historial.push({ role: "user", content: texto });
@@ -89,6 +95,8 @@ $("#form-chat").addEventListener("submit", async (e) => {
     burbuja("assistant", r.respuesta);
     estado.historial.push({ role: "assistant", content: r.respuesta });
     estado.datos = r.datos;
+    estado.completo = r.completo;
+    guardar();
     pintarFicha(r.datos);
     $("#ir-2").disabled = !r.completo;
     if (r.completo) habilitar(2);
@@ -123,6 +131,7 @@ async function evaluar() {
   $("#informe").innerHTML = `<div class="cargando">Darío está analizando factores clínicos, biomecánicos y funcionales… (puede tardar un minuto)</div>`;
   try {
     estado.evaluacion = await api("/api/agente2", { datos: estado.datos });
+    guardar();
     pintarInforme(estado.evaluacion);
   } catch (err) {
     estado.evaluacion = null;
@@ -314,6 +323,7 @@ async function modelar() {
   try {
     const r = await api("/api/agente3", { datos: estado.datos, evaluacion: estado.evaluacion });
     estado.modelo = r;
+    guardar();
     visor.desdePiezas(r.modelo.piezas, r.materiales);
     pintarInfoModelo(r);
     sondearBlender(r.trabajo);
@@ -339,27 +349,51 @@ function pintarInfoModelo(r) {
 }
 
 function sondearBlender(id) {
+  clearInterval(sondeo);
   sondeo = setInterval(async () => {
-    const r = await fetch(`/api/blender/${id}`).then((x) => x.json()).catch(() => null);
+    const resp = await fetch(`/api/blender/${id}`).catch(() => null);
+    if (!resp) return;
+    // 404: el servidor se reinició y olvidó el trabajo; miramos si los archivos siguen en disco.
+    const r = resp.status === 404 ? await recuperarBlender(id) : await resp.json().catch(() => null);
     if (!r || r.estado === "renderizando") return;
     clearInterval(sondeo);
     if (estado.modelo?.trabajo !== id) return;
-    const caja = $("#blender");
-    if (r.estado === "listo") {
-      caja.innerHTML = `
-        <div class="estado-blender" style="color:var(--ok)">✓ Escena de Blender lista. El visor muestra el GLB exportado.</div>
-        ${r.render_url ? `<img class="render" src="${r.render_url}?t=${Date.now()}" alt="Render de la prótesis generado con Blender">` : ""}
-        <div class="descargas">
-          <a class="btn" href="${r.blend_url}" download>Descargar escena (.blend)</a>
-          <a class="btn" href="${r.glb_url}" download>Descargar modelo (.glb)</a>
-          ${r.render_url ? `<a class="btn" href="${r.render_url}" download>Descargar render (.png)</a>` : ""}
-        </div>`;
-      visor.desdeGLB(r.glb_url);
-    } else {
-      caja.innerHTML = `<div class="estado-blender" style="color:var(--aviso)">Blender no pudo completar la escena. El visor muestra la previsualización web; puedes ejecutar el script .py en Blender.</div>
-        <details><summary>Registro de Blender</summary><pre>${esc(r.log)}</pre></details>`;
-    }
+    estado.modelo.blender = r;
+    guardar();
+    pintarBlender(r);
   }, 3000);
+}
+
+async function recuperarBlender(id) {
+  const base = `/salidas/${id}`;
+  const existe = (url) => fetch(url, { method: "HEAD" }).then((x) => x.ok).catch(() => false);
+  if (!(await existe(`${base}/protesis.glb`))) {
+    return { estado: "error", log: "El servidor se reinició antes de que Blender terminara. Pulsa «Generar otra variante» para crear el modelo de nuevo." };
+  }
+  return {
+    estado: "listo",
+    glb_url: `${base}/protesis.glb`,
+    blend_url: `${base}/protesis.blend`,
+    render_url: (await existe(`${base}/render.png`)) ? `${base}/render.png` : null,
+  };
+}
+
+function pintarBlender(r) {
+  const caja = $("#blender");
+  if (r.estado === "listo") {
+    caja.innerHTML = `
+      <div class="estado-blender" style="color:var(--ok)">✓ Escena de Blender lista. El visor muestra el GLB exportado.</div>
+      ${r.render_url ? `<img class="render" src="${r.render_url}?t=${Date.now()}" alt="Render de la prótesis generado con Blender">` : ""}
+      <div class="descargas">
+        <a class="btn" href="${r.blend_url}" download>Descargar escena (.blend)</a>
+        <a class="btn" href="${r.glb_url}" download>Descargar modelo (.glb)</a>
+        ${r.render_url ? `<a class="btn" href="${r.render_url}" download>Descargar render (.png)</a>` : ""}
+      </div>`;
+    visor.desdeGLB(r.glb_url);
+  } else {
+    caja.innerHTML = `<div class="estado-blender" style="color:var(--aviso)">Blender no pudo completar la escena. El visor muestra la previsualización web; puedes ejecutar el script .py en Blender.</div>
+      <details><summary>Registro de Blender</summary><pre>${esc(r.log)}</pre></details>`;
+  }
 }
 
 /* ---------- Visor three.js ---------- */
@@ -464,3 +498,82 @@ const visor = (() => {
   renderer.setAnimationLoop(() => { controles.update(); renderer.render(escena, camara); });
   return { desdePiezas, desdeGLB, limpiar, redimensionar };
 })();
+
+/* ---------- Guardado automático del caso ---------- */
+// El caso se guarda solo en este navegador (localStorage); nunca sale del equipo.
+function guardar() {
+  if (!estado.historial.length) return;
+  const caso = { ...estado, guardado: new Date().toISOString() };
+  try { localStorage.setItem(CLAVE_CASO, JSON.stringify(caso)); } catch { /* almacenamiento lleno o bloqueado */ }
+}
+
+function leerCaso() {
+  try {
+    const caso = JSON.parse(localStorage.getItem(CLAVE_CASO));
+    return caso?.historial?.length ? caso : null;
+  } catch { return null; }
+}
+
+function borrarCaso() {
+  try { localStorage.removeItem(CLAVE_CASO); } catch { /* nada que borrar */ }
+}
+
+function haceCuanto(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+  if (min < 60) return rtf.format(-min, "minute");
+  if (min < 60 * 24) return rtf.format(-Math.round(min / 60), "hour");
+  return rtf.format(-Math.round(min / 1440), "day");
+}
+
+function restaurar(caso) {
+  Object.assign(estado, {
+    historial: caso.historial, datos: caso.datos || null, completo: !!caso.completo,
+    evaluacion: caso.evaluacion || null, modelo: caso.modelo || null,
+  });
+  for (const m of estado.historial) burbuja(m.role, m.content);
+  pintarFicha(estado.datos || {});
+  $("#ir-2").disabled = !estado.completo;
+  if (estado.completo || estado.evaluacion) habilitar(2);
+  if (estado.evaluacion) pintarInforme(estado.evaluacion);
+  if (estado.modelo) {
+    habilitar(3);
+    visor.desdePiezas(estado.modelo.modelo.piezas, estado.modelo.materiales);
+    pintarInfoModelo(estado.modelo);
+    if (estado.modelo.blender) pintarBlender(estado.modelo.blender);
+    else sondearBlender(estado.modelo.trabajo);
+  }
+  const paso = caso.paso === 3 && estado.modelo ? 3 : caso.paso >= 2 && estado.evaluacion ? 2 : 1;
+  for (let k = 1; k < paso; k++) document.querySelector(`.paso[data-paso="${k}"]`).classList.add("hecho");
+  irA(paso);
+}
+
+function ofrecerCaso(caso) {
+  const d = caso.datos || {};
+  const que = [d.zona_corporal, d.nivel_amputacion].filter(Boolean).join(" · ") || "entrevista empezada";
+  const hasta = caso.modelo ? "modelo 3D" : caso.evaluacion ? "informe de viabilidad" : "entrevista";
+  const aviso = document.createElement("div");
+  aviso.id = "aviso-caso";
+  aviso.className = "aviso-caso";
+  aviso.setAttribute("role", "status");
+  aviso.innerHTML = `
+    <div class="aviso-caso-texto">
+      <strong>Tienes un caso sin terminar</strong>
+      <span>${esc(que)} · llegaste hasta: ${hasta} · guardado ${esc(haceCuanto(caso.guardado))}</span>
+    </div>
+    <button class="btn btn-acento" id="caso-continuar">Continuar el caso</button>
+    <button class="btn" id="caso-descartar">Empezar uno nuevo</button>`;
+  $("main").prepend(aviso);
+  $("#caso-continuar").onclick = () => { aviso.remove(); restaurar(caso); };
+  $("#caso-descartar").onclick = () => { aviso.remove(); borrarCaso(); $("#texto").focus(); };
+}
+
+$("#nuevo-caso").addEventListener("click", () => {
+  const hayCaso = estado.historial.length || leerCaso();
+  if (hayCaso && !confirm("¿Empezar un caso nuevo? Se borrará el caso actual guardado en este navegador.")) return;
+  borrarCaso();
+  location.reload();
+});
+
+const casoGuardado = leerCaso();
+if (casoGuardado) ofrecerCaso(casoGuardado);

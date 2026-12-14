@@ -24,11 +24,14 @@
         <p class="mono">Lucía entrevista · Darío evalúa · Vera modela en 3D</p>
       </div>
     </div>
+    <div class="cabecera-derecha">
     <nav class="pasos" aria-label="Pasos del taller">
       <button class="paso activo" data-paso="1"><span class="paso-avatar a1">L</span><span class="paso-texto"><small class="mono">01 · Entrevista</small>Lucía</span></button>
       <button class="paso" data-paso="2" disabled><span class="paso-avatar a2">D</span><span class="paso-texto"><small class="mono">02 · Viabilidad</small>Darío</span></button>
       <button class="paso" data-paso="3" disabled><span class="paso-avatar a3">V</span><span class="paso-texto"><small class="mono">03 · Modelo 3D</small>Vera</span></button>
     </nav>
+    <button class="btn btn-nuevo" id="nuevo-caso" title="Borra el caso guardado y empieza de cero">＋ Nuevo caso</button>
+    </div>
   </header>
 
   <main>
@@ -90,7 +93,7 @@
     </section>
   </main>
 
-  <footer class="pie mono">Herramienta orientativa: no sustituye la valoración de un médico rehabilitador ni de un técnico ortoprotésico.</footer>
+  <footer class="pie mono">Herramienta orientativa: no sustituye la valoración de un médico rehabilitador ni de un técnico ortoprotésico.<br>El caso se guarda automáticamente solo en este navegador; pulsa «Nuevo caso» para borrarlo.</footer>
 
   <script type="module" src="/static/app.js"></script>
 </body>
