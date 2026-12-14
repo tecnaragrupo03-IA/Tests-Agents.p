@@ -1,0 +1,19 @@
+name: Encargo para los Agentes
+description: Envía el mensaje de un cliente para que los agentes del Taller de Prótesis lo trabajen.
+title: "[Encargo] "
+labels: ["para-agentes"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Escribe abajo el mensaje del cliente tal como lo recibiste.
+        **No incluyas nombres, DNI, teléfonos ni otros datos que identifiquen a la persona:** las issues pueden ser visibles para otros.
+
+  - type: textarea
+    id: mensaje-cliente
+    attributes:
+      label: Mensaje del cliente
+      description: Qué necesita el cliente (zona del cuerpo, lado, para qué quiere la prótesis...).
+      placeholder: "Ej.: Hola, me gustaría una prótesis en mi pierna izquierda, por debajo de la rodilla. Quiero volver a caminar al trabajo."
+    validations:
+      required: true
