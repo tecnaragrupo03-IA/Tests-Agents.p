@@ -210,10 +210,12 @@ Cómo conversar:
 - Sé respetuoso: puede tratarse de una pérdida reciente. No des diagnósticos médicos.
 - En `datos` devuelve SIEMPRE todo lo que sabes hasta ahora (cadena vacía si aún no lo sabes).
 - `campos_pendientes`: nombres de los campos que siguen vacíos.
+- Si el último mensaje trae una nota del sistema con datos corregidos a mano en la ficha, esos datos son definitivos: cópialos tal cual en `datos`, no vuelvas a preguntarlos y tenlos en cuenta en la conversación (si cambian algo que ya habíais hablado, menciónalo con naturalidad).
 - Marca `completo: true` solo cuando tengas los imprescindibles y hayas preguntado al menos una vez por los importantes. En ese turno, resume los datos en `respuesta` y di que Darío, el ingeniero biomédico del taller, evaluará la viabilidad."""
 
 
-def entrevistar(historial: list[dict]) -> RespuestaEntrevista:
+def entrevistar(historial: list[dict], fijados: dict | None = None) -> RespuestaEntrevista:
+    """`fijados`: campos que la persona corrigió a mano en la ficha; Lucía no puede cambiarlos."""
     messages = [
         {"role": m["role"], "content": m["content"]}
         for m in historial
@@ -221,7 +223,22 @@ def entrevistar(historial: list[dict]) -> RespuestaEntrevista:
     ]
     if not messages or messages[0]["role"] != "user":
         raise AgentError("La conversación debe empezar con un mensaje de la persona.")
-    return _parse(system=SYSTEM_ENTREVISTA, messages=messages, schema=RespuestaEntrevista, effort="low", rapido=True)
+
+    fijados = {
+        k: str(v).strip() for k, v in (fijados or {}).items()
+        if k in DatosPaciente.model_fields and str(v).strip()
+    }
+    if fijados and messages[-1]["role"] == "user":
+        nota = ("\n\n[Nota del sistema: la persona ha corregido a mano estos datos en la ficha. "
+                "Son definitivos: " + json.dumps(fijados, ensure_ascii=False) + "]")
+        messages[-1] = {**messages[-1], "content": messages[-1]["content"] + nota}
+
+    resp = _parse(system=SYSTEM_ENTREVISTA, messages=messages, schema=RespuestaEntrevista, effort="low", rapido=True)
+    if fijados:
+        # Garantía: aunque el modelo se equivoque, las correcciones de la persona mandan.
+        resp.datos = resp.datos.model_copy(update=fijados)
+        resp.campos_pendientes = [c for c in resp.campos_pendientes if c not in fijados]
+    return resp
 
 
 # ---------------------------------------------------------------------------

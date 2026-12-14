@@ -36,6 +36,7 @@ def _llamar_agente(fn, *args):
 
 class PeticionEntrevista(BaseModel):
     historial: list[dict]
+    fijados: dict[str, str] = {}  # campos corregidos a mano en la ficha
 
 
 class PeticionViabilidad(BaseModel):
@@ -49,7 +50,7 @@ class PeticionModelo(BaseModel):
 
 @app.post("/api/agente1")
 def agente1(p: PeticionEntrevista):
-    return _llamar_agente(agents.entrevistar, p.historial)
+    return _llamar_agente(agents.entrevistar, p.historial, p.fijados)
 
 
 @app.post("/api/agente2")

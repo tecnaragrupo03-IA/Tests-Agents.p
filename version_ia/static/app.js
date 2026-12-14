@@ -10,6 +10,10 @@ const estado = {
   evaluacion: null,
   modelo: null,
   paso: 1,
+  editados: {},          // campos corregidos a mano en la ficha (Lucía no los cambia)
+  datosEvaluados: null,  // datos con los que Darío hizo el informe actual
+  informeViejo: false,   // se cambiaron datos después del informe
+  modeloViejo: false,    // el modelo se hizo con datos o un informe anteriores
 };
 const CLAVE_CASO = "taller-protesis:caso:v1";
 
@@ -46,11 +50,114 @@ const ETIQUETAS = {
   preferencias_esteticas: "Estética", condiciones_medicas: "Cond. médicas",
 };
 
-function pintarFicha(datos = {}) {
+function pintarFicha() {
   $("#ficha").innerHTML = Object.entries(ETIQUETAS)
-    .map(([k, et]) => `<dt>${et}</dt><dd class="${datos[k] ? "" : "vacio"}">${esc(datos[k] || "—")}</dd>`)
-    .join("");
+    .map(([k, et]) => `<dt>${et}</dt><dd class="${claseDato(k)}">${htmlDato(k)}</dd>`).join("");
 }
+
+const claseDato = (k) => `${estado.datos?.[k] ? "" : "vacio"} ${k in estado.editados ? "editado" : ""}`;
+
+function htmlDato(k) {
+  const et = ETIQUETAS[k], valor = estado.datos?.[k], editado = k in estado.editados;
+  const ayuda = editado ? "Corregido a mano: Lucía no lo cambiará. Pulsa para editarlo." : `Pulsa para corregir: ${et}`;
+  return `<button type="button" class="dato" data-campo="${k}" title="${esc(ayuda)}" aria-label="${esc(et)}: ${esc(valor || "sin dato")}. ${esc(ayuda)}">
+      <span class="dato-valor">${esc(valor || "—")}</span>${editado ? `<span class="marca-editado mono">✎ editado</span>` : ""}
+    </button>`;
+}
+
+function repintarDato(k, dd) {
+  dd.className = claseDato(k);
+  dd.innerHTML = htmlDato(k);
+}
+
+/* Edición a mano de la ficha */
+const NUMERICOS = { edad: [0, 120, "años"], peso_kg: [2, 300, "kg"], altura_cm: [30, 250, "cm"] };
+
+function validarDato(campo, valor) {
+  const rango = NUMERICOS[campo];
+  if (!valor || !rango || /^no indicado$/i.test(valor)) return null;
+  const n = Number(valor.replace(",", "."));
+  if (!Number.isFinite(n)) return "Escribe solo un número (o déjalo vacío).";
+  if (n < rango[0] || n > rango[1]) return `Debe estar entre ${rango[0]} y ${rango[1]} ${rango[2]}.`;
+  return null;
+}
+
+function editarCampo(campo, dd) {
+  const anterior = estado.datos?.[campo] || "";
+  const input = document.createElement("input");
+  input.className = "dato-input";
+  input.value = anterior;
+  input.id = `editar-${campo}`;
+  input.setAttribute("aria-label", `Corregir ${ETIQUETAS[campo]} (Enter guarda, Escape cancela)`);
+  if (NUMERICOS[campo]) input.inputMode = "decimal";
+  const error = document.createElement("small");
+  error.className = "dato-error";
+  error.id = `error-${campo}`;
+  input.setAttribute("aria-describedby", error.id);
+  dd.replaceChildren(input, error);
+  input.focus();
+  input.select();
+
+  let terminado = false;
+  const acabar = (guardarCambio, devolverFoco) => {
+    if (terminado) return;
+    const valor = input.value.trim();
+    if (guardarCambio) {
+      const fallo = validarDato(campo, valor);
+      if (fallo) {
+        error.textContent = fallo;
+        input.setAttribute("aria-invalid", "true");
+        return; // se queda abierto hasta que lo corrija o pulse Escape
+      }
+    }
+    terminado = true;
+    if (guardarCambio && valor !== anterior) aplicarCorreccion(campo, valor);
+    repintarDato(campo, dd);
+    if (devolverFoco) dd.querySelector(".dato").focus();
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); acabar(true, true); }
+    else if (e.key === "Escape") { e.preventDefault(); acabar(false, true); }
+  });
+  input.addEventListener("input", () => { error.textContent = ""; input.removeAttribute("aria-invalid"); });
+  input.addEventListener("blur", () => acabar(true, false));
+}
+
+function aplicarCorreccion(campo, valor) {
+  estado.datos = { ...(estado.datos || {}), [campo]: valor };
+  if (valor) estado.editados[campo] = valor;
+  else delete estado.editados[campo]; // vaciarlo devuelve el campo a Lucía
+  if (estado.evaluacion) estado.informeViejo = true;
+  if (estado.modelo) estado.modeloViejo = true;
+  pintarAvisos();
+  guardar();
+}
+
+$("#ficha").addEventListener("click", (e) => {
+  const boton = e.target.closest(".dato");
+  if (boton) editarCampo(boton.dataset.campo, boton.closest("dd"));
+});
+
+/* Avisos de informe o modelo desactualizados */
+function pintarAvisos() {
+  const aviso = (texto, accion, etiqueta) => `<div class="aviso-viejo" role="status">
+    <span>${texto}</span><button class="btn btn-acento" data-accion="${accion}">${etiqueta}</button></div>`;
+  $("#aviso-viejo-2").innerHTML = estado.informeViejo
+    ? aviso("Has cambiado datos del caso después de este informe: puede no estar actualizado.", "evaluar", "Volver a evaluar")
+    : "";
+  $("#aviso-viejo-3").innerHTML = estado.informeViejo
+    ? aviso("Has cambiado datos del caso: primero conviene que Darío vuelva a evaluar, y después regenerar el modelo.", "ir-2", "Ir al informe")
+    : estado.modeloViejo
+      ? aviso("Este modelo se creó con datos o un informe anteriores: puede no estar actualizado.", "modelar", "Regenerar el modelo")
+      : "";
+}
+
+document.addEventListener("click", (e) => {
+  const accion = e.target.closest(".aviso-viejo [data-accion]")?.dataset.accion;
+  if (accion === "evaluar") evaluar();
+  else if (accion === "ir-2") irA(2);
+  else if (accion === "modelar") modelar();
+});
 
 function burbuja(rol, texto) {
   const div = document.createElement("div");
@@ -90,14 +197,14 @@ $("#form-chat").addEventListener("submit", async (e) => {
     // El saludo inicial va como contexto en el primer mensaje de la persona.
     const historial = estado.historial.map((m, i) =>
       i === 0 ? { ...m, content: `(El asistente saludó: "${SALUDO}")\n\n${m.content}` } : m);
-    const r = await api("/api/agente1", { historial });
+    const r = await api("/api/agente1", { historial, fijados: estado.editados });
     pensando.remove();
     burbuja("assistant", r.respuesta);
     estado.historial.push({ role: "assistant", content: r.respuesta });
-    estado.datos = r.datos;
+    estado.datos = { ...r.datos, ...estado.editados }; // las correcciones a mano mandan
     estado.completo = r.completo;
     guardar();
-    pintarFicha(r.datos);
+    pintarFicha();
     $("#ir-2").disabled = !r.completo;
     if (r.completo) habilitar(2);
   } catch (err) {
@@ -128,13 +235,21 @@ const VEREDICTOS = {
 async function evaluar() {
   habilitar(2);
   irA(2);
+  $("#aviso-viejo-2").innerHTML = "";
   $("#informe").innerHTML = `<div class="cargando">Darío está analizando factores clínicos, biomecánicos y funcionales… (puede tardar un minuto)</div>`;
   try {
-    estado.evaluacion = await api("/api/agente2", { datos: estado.datos });
+    const datosUsados = { ...(estado.datos || {}) };
+    estado.evaluacion = await api("/api/agente2", { datos: datosUsados });
+    estado.datosEvaluados = datosUsados;
+    estado.informeViejo = false;
+    if (estado.modelo) estado.modeloViejo = true; // el modelo se hizo con el informe anterior
+    pintarAvisos();
     guardar();
     pintarInforme(estado.evaluacion);
   } catch (err) {
     estado.evaluacion = null;
+    estado.informeViejo = false;
+    pintarAvisos();
     $("#informe").innerHTML = `<div class="msg error">⚠ ${esc(err.message)}</div>
       <div class="acciones"><button class="btn" id="reintentar-2">Reintentar</button></div>`;
     $("#reintentar-2").onclick = evaluar;
@@ -218,7 +333,7 @@ function pintarInforme(ev) {
       <button class="btn" id="descargar-informe">⬇ Descargar informe de viabilidad</button>
     </div>`;
   $("#volver-1").onclick = () => irA(1);
-  $("#descargar-informe").onclick = () => descargarInforme(ev, estado.datos);
+  $("#descargar-informe").onclick = () => descargarInforme(ev, estado.datosEvaluados || estado.datos);
   if (puedeModelar) $("#ir-3").onclick = modelar;
 }
 
@@ -318,11 +433,13 @@ async function modelar() {
   habilitar(3);
   irA(3);
   clearInterval(sondeo);
+  $("#aviso-viejo-3").innerHTML = "";
   visor.limpiar("Vera está diseñando las piezas del modelo…");
   $("#info-modelo").innerHTML = `<div class="cargando">Vera está modelando…</div>`;
   try {
     const r = await api("/api/agente3", { datos: estado.datos, evaluacion: estado.evaluacion });
     estado.modelo = r;
+    estado.modeloViejo = false;
     guardar();
     visor.desdePiezas(r.modelo.piezas, r.materiales);
     pintarInfoModelo(r);
@@ -332,6 +449,7 @@ async function modelar() {
     $("#info-modelo").innerHTML = `<div class="msg error">⚠ ${esc(err.message)}</div>
       <div class="acciones"><button class="btn" id="reintentar-3">Reintentar</button></div>`;
     $("#reintentar-3").onclick = modelar;
+    pintarAvisos();
   }
 }
 
@@ -530,9 +648,12 @@ function restaurar(caso) {
   Object.assign(estado, {
     historial: caso.historial, datos: caso.datos || null, completo: !!caso.completo,
     evaluacion: caso.evaluacion || null, modelo: caso.modelo || null,
+    editados: caso.editados || {}, datosEvaluados: caso.datosEvaluados || null,
+    informeViejo: !!caso.informeViejo, modeloViejo: !!caso.modeloViejo,
   });
   for (const m of estado.historial) burbuja(m.role, m.content);
-  pintarFicha(estado.datos || {});
+  pintarFicha();
+  pintarAvisos();
   $("#ir-2").disabled = !estado.completo;
   if (estado.completo || estado.evaluacion) habilitar(2);
   if (estado.evaluacion) pintarInforme(estado.evaluacion);
