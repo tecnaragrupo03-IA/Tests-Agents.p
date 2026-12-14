@@ -50,13 +50,22 @@ function pintarFicha(datos = {}) {
 function burbuja(rol, texto) {
   const div = document.createElement("div");
   div.className = `msg ${rol}`;
-  div.textContent = texto;
+  if (rol.startsWith("assistant")) {
+    const autor = document.createElement("div");
+    autor.className = "msg-autor";
+    autor.innerHTML = `<span class="avatar mini" aria-hidden="true">L</span> Lucía`;
+    const cuerpo = document.createElement("div");
+    cuerpo.textContent = texto;
+    div.append(autor, cuerpo);
+  } else {
+    div.textContent = texto;
+  }
   $("#chat").appendChild(div);
   $("#chat").scrollTop = $("#chat").scrollHeight;
   return div;
 }
 
-const SALUDO = "Hola, soy el Agente 1 del taller. Te haré unas preguntas para entender qué prótesis necesitas.\n\n¿En qué parte del cuerpo querrías la prótesis? Por ejemplo: mano, antebrazo, brazo, dedos, pie, pierna por debajo o por encima de la rodilla…";
+const SALUDO = "Hola, soy Lucía, la entrevistadora clínica del taller. Te haré unas preguntas para entender qué prótesis necesitas.\n\n¿En qué parte del cuerpo querrías la prótesis? Por ejemplo: mano, antebrazo, brazo, dedos, pie, pierna por debajo o por encima de la rodilla…";
 burbuja("assistant", SALUDO);
 pintarFicha();
 
@@ -70,7 +79,7 @@ $("#form-chat").addEventListener("submit", async (e) => {
 
   const boton = $("#form-chat button");
   boton.disabled = true;
-  const pensando = burbuja("assistant escribiendo", "El Agente 1 está pensando…");
+  const pensando = burbuja("assistant escribiendo", "Lucía está escribiendo…");
   try {
     // El saludo inicial va como contexto en el primer mensaje de la persona.
     const historial = estado.historial.map((m, i) =>
@@ -111,7 +120,7 @@ const VEREDICTOS = {
 async function evaluar() {
   habilitar(2);
   irA(2);
-  $("#informe").innerHTML = `<div class="cargando">El Agente 2 está analizando factores clínicos, biomecánicos y funcionales… (puede tardar un minuto)</div>`;
+  $("#informe").innerHTML = `<div class="cargando">Darío está analizando factores clínicos, biomecánicos y funcionales… (puede tardar un minuto)</div>`;
   try {
     estado.evaluacion = await api("/api/agente2", { datos: estado.datos });
     pintarInforme(estado.evaluacion);
@@ -194,9 +203,103 @@ function pintarInforme(ev) {
       <button class="btn btn-acento" id="ir-3" ${puedeModelar ? "" : "disabled"}>Crear previsualización en Blender →</button>
       <button class="btn" id="volver-1">Volver a la entrevista</button>
       ${puedeModelar ? "" : `<span class="nota">El caso no es viable por ahora: revisa los requisitos previos o completa la entrevista.</span>`}
+    </div>
+
+    <div class="acciones descarga-informe">
+      <button class="btn" id="descargar-informe">⬇ Descargar informe de viabilidad</button>
     </div>`;
   $("#volver-1").onclick = () => irA(1);
+  $("#descargar-informe").onclick = () => descargarInforme(ev, estado.datos);
   if (puedeModelar) $("#ir-3").onclick = modelar;
+}
+
+/* ---------- Descarga del informe de viabilidad ---------- */
+function documentoInforme(ev, datos = {}) {
+  const fecha = new Date().toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" });
+  const ul = (items) => (items || []).length ? `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : "<p>—</p>";
+  const opcion = (o, rec) => `<div class="op">
+    <h3>${esc(o.tipo)}${rec ? ' <span class="rec">Recomendada</span>' : ""}</h3>
+    <p class="meta">Adecuación ${o.adecuacion}/100 · ${euros(o.coste_min_eur)} – ${euros(o.coste_max_eur)}</p>
+    <p>${esc(o.descripcion)}</p>
+    <div class="dos"><div><strong>A favor</strong>${ul(o.pros)}</div><div><strong>En contra</strong>${ul(o.contras)}</div></div>
+  </div>`;
+  const ficha = Object.entries(ETIQUETAS)
+    .map(([k, et]) => `<tr><th>${et}</th><td>${esc(datos?.[k] || "—")}</td></tr>`).join("");
+
+  return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Informe de viabilidad · ${esc(ev.opcion_recomendada.tipo)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #1c1f24; max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.5; font-size: 14px; }
+  h1 { margin: 0; font-size: 1.6rem; } h2 { border-bottom: 2px solid #e07a2f; padding-bottom: .3rem; margin-top: 2rem; font-size: 1.15rem; }
+  h3 { margin: .2rem 0; font-size: 1rem; }
+  .meta { color: #666; font-size: .85rem; margin: .2rem 0; }
+  .veredicto { display: inline-block; padding: .25rem .7rem; border-radius: 999px; font-weight: bold; color: #fff; }
+  .v-viable { background: #2e8b57; } .v-viable_con_condiciones { background: #d08a12; } .v-no_viable_por_ahora { background: #c0392b; }
+  .puntuacion { font-size: 2rem; font-weight: bold; margin-left: .8rem; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; margin: .5rem 0; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+  thead th { background: #f3f3f3; font-size: .8rem; text-transform: uppercase; }
+  tbody th { width: 30%; color: #555; font-weight: normal; }
+  .favorable { color: #2e8b57; } .atencion { color: #d08a12; } .desfavorable { color: #c0392b; }
+  .op { border: 1px solid #ddd; border-radius: 8px; padding: .8rem 1rem; margin: .6rem 0; page-break-inside: avoid; }
+  .rec { background: #e07a2f; color: #fff; font-size: .7rem; padding: .1rem .5rem; border-radius: 999px; vertical-align: middle; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .aviso { margin-top: 2.5rem; padding: .8rem 1rem; background: #fff6ec; border-left: 4px solid #e07a2f; font-size: .85rem; }
+  @media print { body { margin: 0; } h2 { page-break-after: avoid; } }
+</style></head><body>
+  <header>
+    <p class="meta">Taller de Prótesis · Darío, ingeniero biomédico · Evaluación de viabilidad</p>
+    <h1>Informe de viabilidad</h1>
+    <p class="meta">Generado el ${esc(fecha)}</p>
+  </header>
+
+  <h2>Resultado</h2>
+  <p><span class="veredicto v-${ev.veredicto}">${VEREDICTOS[ev.veredicto]}</span><span class="puntuacion">${ev.puntuacion}/100</span></p>
+  <p><strong>Opción recomendada:</strong> ${esc(ev.opcion_recomendada.tipo)} · Peso estimado: ${ev.peso_estimado_g} g</p>
+  <p>${esc(ev.resumen)}</p>
+
+  <h2>Datos del caso</h2>
+  <table><tbody>${ficha}</tbody></table>
+
+  <h2>Factores evaluados</h2>
+  <table><thead><tr><th>Área</th><th>Factor</th><th>Valoración</th><th>Detalle</th></tr></thead><tbody>
+  ${ev.factores.map((f) => `<tr><td>${esc(f.area)}</td><td>${esc(f.nombre)}</td><td class="${f.valoracion}">${esc(f.valoracion)}</td><td>${esc(f.detalle)}</td></tr>`).join("")}
+  </tbody></table>
+
+  <h2>Opciones comparadas</h2>
+  ${opcion(ev.opcion_recomendada, true)}${ev.alternativas.map((o) => opcion(o, false)).join("")}
+
+  <h2>Componentes</h2>
+  <table><thead><tr><th>Componente</th><th>Función</th><th>Material</th></tr></thead><tbody>
+  ${ev.componentes.map((c) => `<tr><td>${esc(c.nombre)}</td><td>${esc(c.funcion)}</td><td>${esc(c.material)}</td></tr>`).join("")}
+  </tbody></table>
+
+  <h2>Medidas de diseño</h2>
+  <table><thead><tr><th>Medida</th><th>mm</th><th>Justificación</th></tr></thead><tbody>
+  ${ev.medidas_diseno.map((m) => `<tr><td>${esc(m.nombre)}</td><td>${m.valor_mm}</td><td>${esc(m.justificacion)}</td></tr>`).join("")}
+  </tbody></table>
+
+  <h2>Requisitos previos</h2>${ul(ev.requisitos_previos)}
+  <h2>Riesgos</h2>${ul(ev.riesgos)}
+  <h2>Equipo profesional</h2>${ul(ev.equipo_profesional)}
+  <h2>Siguientes pasos</h2>${ul(ev.siguientes_pasos)}
+  <h2>Supuestos del análisis</h2>${ul(ev.supuestos)}
+
+  <p class="aviso">Herramienta orientativa: este informe no sustituye la valoración de un médico rehabilitador ni de un técnico ortoprotésico.</p>
+</body></html>`;
+}
+
+function descargarInforme(ev, datos) {
+  const blob = new Blob([documentoInforme(ev, datos)], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `informe_viabilidad_${new Date().toISOString().slice(0, 10)}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /* ---------- Paso 3: modelo 3D ---------- */
@@ -206,8 +309,8 @@ async function modelar() {
   habilitar(3);
   irA(3);
   clearInterval(sondeo);
-  visor.limpiar("El Agente 3 está diseñando las piezas del modelo…");
-  $("#info-modelo").innerHTML = `<div class="cargando">Modelando…</div>`;
+  visor.limpiar("Vera está diseñando las piezas del modelo…");
+  $("#info-modelo").innerHTML = `<div class="cargando">Vera está modelando…</div>`;
   try {
     const r = await api("/api/agente3", { datos: estado.datos, evaluacion: estado.evaluacion });
     estado.modelo = r;

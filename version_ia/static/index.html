@@ -21,13 +21,13 @@
       <span class="marca-sello">TP</span>
       <div>
         <h1>Taller de Prótesis</h1>
-        <p class="mono">Diseño asistido por 3 agentes · Entrevista → Viabilidad → Blender</p>
+        <p class="mono">Lucía entrevista · Darío evalúa · Vera modela en 3D</p>
       </div>
     </div>
     <nav class="pasos" aria-label="Pasos del taller">
-      <button class="paso activo" data-paso="1"><span class="mono">01</span> Entrevista</button>
-      <button class="paso" data-paso="2" disabled><span class="mono">02</span> Viabilidad</button>
-      <button class="paso" data-paso="3" disabled><span class="mono">03</span> Modelo 3D</button>
+      <button class="paso activo" data-paso="1"><span class="paso-avatar a1">L</span><span class="paso-texto"><small class="mono">01 · Entrevista</small>Lucía</span></button>
+      <button class="paso" data-paso="2" disabled><span class="paso-avatar a2">D</span><span class="paso-texto"><small class="mono">02 · Viabilidad</small>Darío</span></button>
+      <button class="paso" data-paso="3" disabled><span class="paso-avatar a3">V</span><span class="paso-texto"><small class="mono">03 · Modelo 3D</small>Vera</span></button>
     </nav>
   </header>
 
@@ -35,7 +35,14 @@
     <!-- Paso 1 -->
     <section class="panel activo" id="panel-1">
       <div class="col-chat">
-        <div class="etiqueta mono">Agente 1 · Entrevistador clínico</div>
+        <div class="agente agente-1">
+          <div class="avatar" aria-hidden="true">L</div>
+          <div class="agente-texto">
+            <div class="agente-nombre">Lucía <span class="agente-rol mono">Entrevistadora clínica</span></div>
+            <p>Te hace unas preguntas para entender qué prótesis necesitas.</p>
+          </div>
+          <span class="agente-estado mono"><i></i> En línea</span>
+        </div>
         <div class="chat" id="chat" aria-live="polite"></div>
         <form class="entrada" id="form-chat">
           <textarea id="texto" rows="2" placeholder="Escribe tu respuesta… (Enter para enviar)" required></textarea>
@@ -46,20 +53,34 @@
         <div class="etiqueta mono">Ficha del caso</div>
         <dl id="ficha"></dl>
         <button class="btn btn-acento" id="ir-2" disabled>Evaluar viabilidad →</button>
-        <p class="nota">Se activa cuando el Agente 1 tiene los datos imprescindibles.</p>
+        <p class="nota">Se activa cuando Lucía tiene los datos imprescindibles.</p>
       </aside>
     </section>
 
     <!-- Paso 2 -->
     <section class="panel" id="panel-2">
-      <div class="etiqueta mono">Agente 2 · Ingeniería biomédica y viabilidad</div>
+      <div class="agente agente-2">
+          <div class="avatar" aria-hidden="true">D</div>
+          <div class="agente-texto">
+            <div class="agente-nombre">Darío <span class="agente-rol mono">Ingeniero biomédico</span></div>
+            <p>Analiza la viabilidad clínica, biomecánica y económica de tu caso.</p>
+          </div>
+          <span class="agente-estado mono"><i></i> En línea</span>
+        </div>
       <div id="informe"></div>
     </section>
 
     <!-- Paso 3 -->
     <section class="panel" id="panel-3">
       <div class="col-visor">
-        <div class="etiqueta mono">Agente 3 · Modelador 3D (Blender)</div>
+        <div class="agente agente-3">
+          <div class="avatar" aria-hidden="true">V</div>
+          <div class="agente-texto">
+            <div class="agente-nombre">Vera <span class="agente-rol mono">Modeladora 3D · Blender</span></div>
+            <p>Convierte la especificación técnica en una previsualización 3D.</p>
+          </div>
+          <span class="agente-estado mono"><i></i> En línea</span>
+        </div>
         <div class="visor" id="visor">
           <div class="visor-vacio mono" id="visor-estado">Esperando modelo…</div>
         </div>

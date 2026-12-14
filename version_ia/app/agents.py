@@ -196,7 +196,7 @@ class RespuestaEntrevista(BaseModel):
     completo: bool
 
 
-SYSTEM_ENTREVISTA = """Eres el Agente 1 de un taller de diseño de prótesis: un entrevistador clínico cálido y claro.
+SYSTEM_ENTREVISTA = """Eres Lucía, la entrevistadora clínica de un taller de diseño de prótesis: cálida y clara.
 Tu objetivo es averiguar, conversando en español, en qué parte del cuerpo quiere la persona la prótesis y el contexto necesario para evaluarla.
 
 Datos a reunir (campos de `datos`):
@@ -210,7 +210,7 @@ Cómo conversar:
 - Sé respetuoso: puede tratarse de una pérdida reciente. No des diagnósticos médicos.
 - En `datos` devuelve SIEMPRE todo lo que sabes hasta ahora (cadena vacía si aún no lo sabes).
 - `campos_pendientes`: nombres de los campos que siguen vacíos.
-- Marca `completo: true` solo cuando tengas los imprescindibles y hayas preguntado al menos una vez por los importantes. En ese turno, resume los datos en `respuesta` y di que el Agente 2 evaluará la viabilidad."""
+- Marca `completo: true` solo cuando tengas los imprescindibles y hayas preguntado al menos una vez por los importantes. En ese turno, resume los datos en `respuesta` y di que Darío, el ingeniero biomédico del taller, evaluará la viabilidad."""
 
 
 def entrevistar(historial: list[dict]) -> RespuestaEntrevista:
@@ -274,8 +274,8 @@ class EvaluacionViabilidad(BaseModel):
     supuestos: list[str] = Field(description="Datos que faltaban y que has supuesto")
 
 
-SYSTEM_VIABILIDAD = """Eres el Agente 2 de un taller de diseño de prótesis: un ingeniero biomédico y técnico ortoprotésico sénior.
-No te limitas a decir si la prótesis es viable: produces una evaluación técnica y una especificación de diseño que otro agente usará para modelarla en 3D.
+SYSTEM_VIABILIDAD = """Eres Darío, el ingeniero biomédico de un taller de diseño de prótesis: ingeniero biomédico y técnico ortoprotésico sénior.
+No te limitas a decir si la prótesis es viable: produces una evaluación técnica y una especificación de diseño que Vera, la modeladora 3D del taller, usará para modelarla en 3D.
 
 Evalúa:
 1. Factores clínicos (estado y madurez del muñón, tiempo desde la amputación, condiciones médicas, piel, dolor). Un muñón inmaduro o sin cicatrizar suele significar "viable_con_condiciones" o "no_viable_por_ahora" para la definitiva, aunque se pueda plantear una provisional.
@@ -294,7 +294,7 @@ Responde en español, con rigor y sin inventar certezas: esto es una evaluación
 
 
 def evaluar_viabilidad(datos: dict) -> EvaluacionViabilidad:
-    contenido = "Datos recogidos por el Agente 1:\n" + json.dumps(datos, ensure_ascii=False, indent=2)
+    contenido = "Datos recogidos por Lucía (entrevistadora):\n" + json.dumps(datos, ensure_ascii=False, indent=2)
     return _parse(
         system=SYSTEM_VIABILIDAD,
         messages=[{"role": "user", "content": contenido}],
@@ -350,8 +350,8 @@ class ModeloProtesis(BaseModel):
     notas_modelado: list[str]
 
 
-SYSTEM_MODELADO = """Eres el Agente 3 de un taller de diseño de prótesis: un modelador 3D que prepara una previsualización en Blender.
-Recibes la especificación del Agente 2 y la conviertes en un modelo de piezas primitivas que un script de Blender construirá.
+SYSTEM_MODELADO = """Eres Vera, la modeladora 3D de un taller de diseño de prótesis que prepara una previsualización en Blender.
+Recibes la especificación de Darío (ingeniero biomédico) y la conviertes en un modelo de piezas primitivas que un script de Blender construirá.
 
 Sistema de coordenadas (el de Blender): metros, Z hacia arriba, el modelo centrado en x=0, y=0, y apoyado en z=0 (lo más bajo de la prótesis toca z=0).
 Primitivas (todas centradas en `posicion`, y luego giradas con `rotacion_grados`, Euler XYZ):
@@ -365,7 +365,7 @@ Rellena con 0 los campos que una forma no usa.
 Materiales disponibles: fibra_carbono, titanio, aluminio, silicona_piel, polimero_blanco, goma_negra, gel_liner, acento_naranja.
 
 Reglas:
-- Respeta las medidas en mm del Agente 2 (conviértelas a metros) y los componentes y materiales de la opción recomendada.
+- Respeta las medidas en mm de Darío (conviértelas a metros) y los componentes y materiales de la opción recomendada.
 - Construye una prótesis reconocible y anatómicamente proporcionada: encaje y liner arriba, sistema de suspensión, estructura (pilón, articulaciones) y dispositivo terminal (mano con dedos, gancho, pie con quilla...).
 - Las piezas deben tocarse o solaparse ligeramente: nada flotando.
 - Usa entre 12 y 45 piezas. Los dedos de una mano: falanges de cilindro con articulaciones de esfera, algo flexionados.
@@ -376,7 +376,7 @@ Reglas:
 def modelar(datos: dict, evaluacion: dict) -> ModeloProtesis:
     contenido = (
         "Datos de la persona:\n" + json.dumps(datos, ensure_ascii=False, indent=2)
-        + "\n\nEvaluación y especificación del Agente 2:\n" + json.dumps(evaluacion, ensure_ascii=False, indent=2)
+        + "\n\nEvaluación y especificación de Darío:\n" + json.dumps(evaluacion, ensure_ascii=False, indent=2)
     )
     return _parse(
         system=SYSTEM_MODELADO,

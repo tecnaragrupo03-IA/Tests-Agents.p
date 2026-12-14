@@ -1,0 +1,220 @@
+{
+  "titulo": "Prótesis Transtibial de Carbono - Paciente 100kg",
+  "descripcion": "Prótesis transtibial con encaje de fibra de carbono, liner de silicona, pilón de titanio y pie de respuesta dinámica de carbono.",
+  "piezas": [
+    {
+      "nombre": "Liner de silicona",
+      "forma": "cono",
+      "material": "silicona_piel",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.31
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.042,
+      "radio2": 0.065,
+      "longitud": 0.28,
+      "tamano": {
+        "x": 0.13,
+        "y": 0.13,
+        "z": 0.28
+      }
+    },
+    {
+      "nombre": "Encaje de carbono",
+      "forma": "cono",
+      "material": "fibra_carbono",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.31
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.045,
+      "radio2": 0.07,
+      "longitud": 0.28,
+      "tamano": {
+        "x": 0.14,
+        "y": 0.14,
+        "z": 0.28
+      }
+    },
+    {
+      "nombre": "Adaptador distal",
+      "forma": "cilindro",
+      "material": "titanio",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.165
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.03,
+      "radio2": 0.0,
+      "longitud": 0.01,
+      "tamano": {
+        "x": 0.06,
+        "y": 0.06,
+        "z": 0.01
+      }
+    },
+    {
+      "nombre": "Pilón de titanio",
+      "forma": "cilindro",
+      "material": "titanio",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.105
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.015,
+      "radio2": 0.0,
+      "longitud": 0.11,
+      "tamano": {
+        "x": 0.03,
+        "y": 0.03,
+        "z": 0.11
+      }
+    },
+    {
+      "nombre": "Adaptador de pie",
+      "forma": "cilindro",
+      "material": "titanio",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.045
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.025,
+      "radio2": 0.0,
+      "longitud": 0.02,
+      "tamano": {
+        "x": 0.05,
+        "y": 0.05,
+        "z": 0.02
+      }
+    },
+    {
+      "nombre": "Quilla de pie carbono",
+      "forma": "caja",
+      "material": "fibra_carbono",
+      "posicion": {
+        "x": 0.05,
+        "y": 0.0,
+        "z": 0.02
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.0,
+      "radio2": 0.0,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.28,
+        "y": 0.08,
+        "z": 0.02
+      }
+    },
+    {
+      "nombre": "Talón de pie",
+      "forma": "esfera",
+      "material": "goma_negra",
+      "posicion": {
+        "x": -0.08,
+        "y": 0.0,
+        "z": 0.01
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.02,
+      "radio2": 0.0,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.04,
+        "y": 0.04,
+        "z": 0.04
+      }
+    },
+    {
+      "nombre": "Puntera de pie",
+      "forma": "esfera",
+      "material": "goma_negra",
+      "posicion": {
+        "x": 0.14,
+        "y": 0.0,
+        "z": 0.01
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.015,
+      "radio2": 0.0,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.03,
+        "y": 0.03,
+        "z": 0.03
+      }
+    },
+    {
+      "nombre": "Válvula de vacío",
+      "forma": "cilindro",
+      "material": "acento_naranja",
+      "posicion": {
+        "x": 0.06,
+        "y": 0.0,
+        "z": 0.18
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 90.0,
+        "z": 0.0
+      },
+      "radio": 0.005,
+      "radio2": 0.0,
+      "longitud": 0.02,
+      "tamano": {
+        "x": 0.01,
+        "y": 0.01,
+        "z": 0.02
+      }
+    }
+  ],
+  "notas_modelado": [
+    "El encaje y el liner se modelan como conos truncados para representar la anatomía transtibial.",
+    "El pilón es un cilindro de titanio centrado para soportar el peso de 100kg.",
+    "El pie de carbono se representa mediante una caja plana (quilla) con elementos de goma en talón y puntera para simular la respuesta dinámica.",
+    "La válvula de vacío se coloca en la parte distal del encaje como un cilindro pequeño de acento.",
+    "El modelo completo se apoya en z=0 (base del pie)."
+  ]
+}
