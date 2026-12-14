@@ -1,0 +1,265 @@
+{
+  "titulo": "Protesis Transtibial Izquierda con Pie de Carbono",
+  "descripcion": "Modelo 3D de protesis transtibial izquierda con encaje TSB de fibra de carbono, liner de gel, pilon de aluminio y pie de carbono de respuesta dinamica para paciente de nivel de actividad medio.",
+  "piezas": [
+    {
+      "nombre": "Liner interno silicona",
+      "forma": "cono",
+      "material": "gel_liner",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.34
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.036,
+      "radio2": 0.055,
+      "longitud": 0.28,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "nombre": "Encaje tronzoconico de fibra de carbono",
+      "forma": "cono",
+      "material": "fibra_carbono",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.34
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.0375,
+      "radio2": 0.0575,
+      "longitud": 0.28,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "nombre": "Anillo de bloqueo proximal",
+      "forma": "toroide",
+      "material": "aluminio",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.61
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.0575,
+      "radio2": 0.01,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "nombre": "Conector superior de piramide",
+      "forma": "cilindro",
+      "material": "titanio",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.635
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.02,
+      "radio2": 0.0,
+      "longitud": 0.03,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "nombre": "Pilon estructural tubular",
+      "forma": "cilindro",
+      "material": "aluminio",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.455
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.015,
+      "radio2": 0.0,
+      "longitud": 0.3,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "nombre": "Conector inferior de piramide",
+      "forma": "cilindro",
+      "material": "titanio",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.29
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.02,
+      "radio2": 0.0,
+      "longitud": 0.03,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "nombre": "Adaptador de tobillo",
+      "forma": "caja",
+      "material": "titanio",
+      "posicion": {
+        "x": 0.0,
+        "y": -0.02,
+        "z": 0.23
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.0,
+      "radio2": 0.0,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.04,
+        "y": 0.06,
+        "z": 0.06
+      }
+    },
+    {
+      "nombre": "Quilla de respuesta dinamica del pie",
+      "forma": "caja",
+      "material": "fibra_carbono",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.04,
+        "z": 0.08
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": -15.0,
+        "z": 0.0
+      },
+      "radio": 0.0,
+      "radio2": 0.0,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.07,
+        "y": 0.22,
+        "z": 0.02
+      }
+    },
+    {
+      "nombre": "Relleno de puntera de goma",
+      "forma": "caja",
+      "material": "goma_negra",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.11,
+        "z": 0.04
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.0,
+      "radio2": 0.0,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.08,
+        "y": 0.08,
+        "z": 0.05
+      }
+    },
+    {
+      "nombre": " Talon del pie",
+      "forma": "esfera",
+      "material": "goma_negra",
+      "posicion": {
+        "x": 0.0,
+        "y": -0.04,
+        "z": 0.03
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.03,
+      "radio2": 0.0,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    {
+      "nombre": "Detalle estetico acento naranja en encaje",
+      "forma": "toroide",
+      "material": "acento_naranja",
+      "posicion": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.58
+      },
+      "rotacion_grados": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "radio": 0.054,
+      "radio2": 0.005,
+      "longitud": 0.0,
+      "tamano": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    }
+  ],
+  "notas_modelado": [
+    "La protesis se modela en orientacion vertical con el pie apoyado en z=0 y el encaje en la parte superior.",
+    "Se ha utilizado un cono principal para representar el encaje TSB y el liner interior, adaptado a las medidas antropometricas estimadas.",
+    "El pilon tubular de aluminio conecta el encaje superior con el conjunto del pie dinamico mediante adaptadores de piramide de titanio.",
+    "El pie incorpora una quilla de fibra de carbono inclinada y elementos de goma para simular el talon y la puntera de respuesta dinamica."
+  ]
+}

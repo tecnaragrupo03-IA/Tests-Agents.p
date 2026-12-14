@@ -1,0 +1,17 @@
+# Clave de la API de Gemini: nunca se sube
+clave_gemini.txt
+.env
+
+# Entornos virtuales de Python (cada equipo lo crea con iniciar.bat)
+.venv/
+venv/
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+
+# Archivos del sistema y del editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
